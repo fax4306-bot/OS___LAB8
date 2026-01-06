@@ -904,9 +904,6 @@ struct sfs_fs {
 ```
 
 #### 1.2.4 `struct sfs_disk_entry`（已存在）
-
-**目录项（Directory Entry）的作用**：
-
 `struct sfs_disk_entry` 是目录项的数据结构，用于在目录中建立文件名与 inode 号的映射关系。每个目录项占用一个磁盘块（4KB），存储在目录的数据块中。
 
 ```c
@@ -916,7 +913,9 @@ struct sfs_disk_entry {
 };
 ```
 
-硬链接通过多个 `sfs_disk_entry` 指向同一个 `ino` 实现。在创建硬链接时，系统在目标目录中创建一个新的 `sfs_disk_entry`，将该目录项的 `ino` 字段设置为目标文件的 inode 号，`name` 字段设置为硬链接的名称，然后增加目标 inode 的 `nlinks` 计数，用于记录指向该 inode 的硬链接数量。在删除硬链接时，系统从目录中删除对应的 `sfs_disk_entry`（将 `ino` 设为 0），然后减少目标 inode 的 `nlinks` 计数。如果 `nlinks` 减为 0，说明这是指向该 inode 的最后一个硬链接，此时会标记 inode 为可回收状态，但不会立即释放（因为可能还有内存引用 `ref_count > 0`），真正的资源释放由 `sfs_reclaim` 函数在 `ref_count` 也为 0 时完成，从而确保"删除原始文件，硬链接仍可用"的特性。
+硬链接通过多个 `sfs_disk_entry` 指向同一个 `ino` 实现。在创建硬链接时，系统在目标目录中创建一个新的 `sfs_disk_entry`，将该目录项的 `ino` 字段设置为目标文件的 inode 号，`name` 字段设置为硬链接的名称，然后增加目标 inode 的 `nlinks` 计数，用于记录指向该 inode 的硬链接数量。
+
+在删除硬链接时，系统从目录中删除对应的 `sfs_disk_entry`（将 `ino` 设为 0），然后减少目标 inode 的 `nlinks` 计数。如果 `nlinks` 减为 0，说明这是指向该 inode 的最后一个硬链接，此时会标记 inode 为可回收状态，但不会立即释放（因为可能还有内存引用 `ref_count > 0`），真正的资源释放由 `sfs_reclaim` 函数在 `ref_count` 也为 0 时完成，从而确保"删除原始文件，硬链接仍可用"的特性。
 
 
 
